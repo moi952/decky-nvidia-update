@@ -22,6 +22,7 @@
     "install_button": "Installer le pilote\n{{version}}",
     "install_button_running": "Mise à jour en cours…",
     "install_button_installed": "Déjà installé",
+    "install_button_reboot_pending": "Redémarrez pour utiliser le nouveau pilote",
     "step_label": "Étape {{step}}/{{total}}",
     "step_1_desc": "Vérifications préalables",
     "step_2_desc": "Sélection de la version du pilote",
@@ -184,6 +185,13 @@
     }
   },
   "whats_new": {
+    "v0_5_1": {
+      "title": "Nouveautés de la 0.5.1",
+      "items": [
+        "Le bouton d'installation est désormais grisé quand un pilote est prêt et qu'un redémarrage est en attente, et vous invite à redémarrer pour utiliser le nouveau pilote",
+        "Constructions de pilote plus fiables : la chaîne de compilation (dkms, make, gcc) est maintenant vérifiée et réparée avant la compilation, une image SteamOS sans outils de build n'échoue plus avec une erreur obscure"
+      ]
+    },
     "v0_5_0": {
       "title": "Nouveautés de la 0.5.0",
       "items": [

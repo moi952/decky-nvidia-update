@@ -1,6 +1,7 @@
 #!/bin/bash
 # Internal Arch recipe worker; called only by build-custom.sh in a PID namespace.
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
 
 log()  { printf '\e[1;35m[nvidia-build]\e[0m %s\n' "$*"; }
 warn() { printf '\e[1;33m[warn]\e[0m %s\n' "$*" >&2; }
@@ -102,7 +103,10 @@ fi
 log "Installing base-devel (fakeroot, patch, git, pacman-contrib...)"
 in_chroot "pacman --config $PACCONF -Sy"
 in_chroot "pacman --config $PACCONF -S $PACOPTS base-devel git pacman-contrib" \
-  || die "Could not install base-devel (see pacman output above for the exact reason — a signature/keyring error can be worked around with --skip-sigcheck, but check the actual message first)."
+  || die "Could not install base-devel (see the pacman output above for the exact reason)."
+# The live root has the same exposure as a target slot: packages listed in its
+# pacman database can miss their files. gcc's dependencies are checked too.
+check_build_toolchain "base-devel git pacman-contrib" gcc "fakeroot git makepkg updpkgsums"
 
 # ------------------------------------------- step 3: multilib availability
 step "Checking multilib availability (needed for lib32-nvidia-utils)"

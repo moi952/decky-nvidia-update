@@ -22,6 +22,7 @@
     "install_button": "Instalar driver\n{{version}}",
     "install_button_running": "Actualización en curso…",
     "install_button_installed": "Ya instalado",
+    "install_button_reboot_pending": "Reinicia para usar el nuevo controlador",
     "step_label": "Paso {{step}}/{{total}}",
     "step_1_desc": "Comprobaciones previas",
     "step_2_desc": "Seleccionando la versión del driver",
@@ -184,6 +185,13 @@
     }
   },
   "whats_new": {
+    "v0_5_1": {
+      "title": "Novedades de la 0.5.1",
+      "items": [
+        "El botón de instalación ahora se desactiva cuando hay un controlador listo y un reinicio pendiente, e indica que hay que reiniciar para usar el nuevo controlador",
+        "Compilaciones de controlador más fiables: la cadena de compilación (dkms, make, gcc) se comprueba y repara antes de compilar, así una imagen de SteamOS sin herramientas de compilación ya no falla con un error críptico"
+      ]
+    },
     "v0_5_0": {
       "title": "Novedades de la 0.5.0",
       "items": [

@@ -494,6 +494,10 @@ function Content() {
   // collapsed pick ("610.43.03") only has the pkgver, so it's compared
   // against the installed pkgver alone — good enough to stop an obviously
   // pointless reinstall click, since the UI doesn't expose --force anyway.
+  // The prepared driver only becomes active after a restart: until then a new
+  // install would just overwrite it, so the install button stays disabled.
+  const rebootPending =
+    status.done && status.success === true && status.pending_reboot !== false;
   const selectedIsInstalled =
     currentVersion !== "" &&
     chosenVersion !== "" &&
@@ -871,6 +875,7 @@ function Content() {
               status.running ||
               buildStatus.running ||
               loadingVersions ||
+              rebootPending ||
               selectedIsInstalled ||
               chosenVersion === "" ||
               (needsBuild && (checkingBuildable || knownNotBuildable))
@@ -880,6 +885,8 @@ function Content() {
               t("custom_build_running")
             ) : status.running ? (
               t("install_button_running")
+            ) : rebootPending ? (
+              t("install_button_reboot_pending")
             ) : selectedIsInstalled ? (
               t("install_button_installed")
             ) : checkingBuildable ? (

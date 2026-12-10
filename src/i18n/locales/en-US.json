@@ -28,6 +28,7 @@
     "install_button": "Install driver\n{{version}}",
     "install_button_running": "Update running…",
     "install_button_installed": "Already installed",
+    "install_button_reboot_pending": "Restart to use the new driver",
     "already_installed_notice": "This driver is already installed. Reinstalling the same version is not supported. No update will be started.",
     "step_label": "Step {{step}}/{{total}}",
     "step_1_desc": "Preflight checks",
@@ -184,6 +185,13 @@
     }
   },
   "whats_new": {
+    "v0_5_1": {
+      "title": "What's new in 0.5.1",
+      "items": [
+        "The Install button is now disabled once a driver is ready and a reboot is pending, and tells you to restart to use the new driver",
+        "More reliable driver builds: the build toolchain (dkms, make, gcc) is now checked and repaired before compiling, so a SteamOS image with missing build tools no longer fails with a cryptic error"
+      ]
+    },
     "v0_5_0": {
       "title": "What's new in 0.5.0",
       "items": [

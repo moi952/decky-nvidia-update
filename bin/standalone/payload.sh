@@ -328,7 +328,7 @@ cp -L /etc/resolv.conf "$MERGED/etc/resolv.conf"
 
 in_chroot() { python3 -I "$SCRIPT_DIR/initcpio_compat.py" "$MERGED" /bin/bash -c "$*"; }
 
-# --overwrite='*': the overlay's lowerdir is the LIVE system, which can
+# --overwrite='*': the overlay's lowerdir is the target slot, which can
 # already have stray files at paths dkms/headers/pahole want (e.g. from a
 # previous interrupted run, or files pacman's local db doesn't know about)
 # — pacman refuses to clobber untracked files by default. Safe here since
@@ -361,13 +361,30 @@ log "Headers: $(basename "$HDR_URL")"
 in_chroot "curl -sfL '$HDR_URL' -o /tmp/headers.pkg.tar.zst"
 log "Refreshing pacman databases"
 in_chroot "pacman --config $PACCONF -Sy"
-in_chroot "pacman --config $PACCONF -U $PACOPTS /tmp/headers.pkg.tar.zst"
-in_chroot "pacman --config $PACCONF -S $PACOPTS dkms"
+PACMAN_HINT="; a signature/keyring error can be worked around with --skip-sigcheck"
+install_kernel_headers "$KPKG_NAME-headers" /tmp/headers.pkg.tar.zst
+in_chroot "pacman --config $PACCONF -S $PACOPTS dkms" \
+  || die "Installing dkms failed (see the pacman output above$PACMAN_HINT)"
+# The toolchain (and any package it repairs) is in place before before.txt
+# is taken, so it never reaches the payload. dkms runs modinfo to compare
+# module versions; the test module also checks the headers' dependencies.
+check_build_toolchain "dkms make gcc" "$KPKG_NAME-headers" "dkms modinfo" "$KVER"
 
 # "name version" (not -Qq name-only): this tool upgrades an ALREADY
 # installed driver, so name-only diffing would never notice a version bump
 # on a package that was already there (nvidia-utils before AND after).
 in_chroot "pacman -Q" | LC_ALL=C sort > "$WORKDIR/before.txt"
+
+# DKMS hooks of the steps above (a headers reinstall, for instance) can
+# already have built modules here, including an older nvidia from /usr/src.
+# They would be copied to the target with the new one; only an nvidia module
+# newer than this mark proves that the pinned driver was built.
+DKMS_OUT="$UPPER/usr/lib/modules/$KVER/updates/dkms"
+if compgen -G "$DKMS_OUT/*" >/dev/null; then
+  warn "DKMS already built modules for $KVER before the driver install: $(cd "$DKMS_OUT" && echo *)"
+fi
+touch "$WORKDIR/driver-install.mark"
+built_now() { [[ -n $(find "$DKMS_OUT" -maxdepth 1 -name 'nvidia.ko*' -newer "$WORKDIR/driver-install.mark" 2>/dev/null) ]]; }
 
 log "Installing pinned driver packages (compiles the module)"
 rm -rf "$MERGED/tmp/nvpkgs"; mkdir -p "$MERGED/tmp/nvpkgs"
@@ -375,11 +392,11 @@ for f in "${PKG_FILES[@]}"; do cp "$WORKDIR/pkgs/$f" "$MERGED/tmp/nvpkgs/"; done
 in_chroot "pacman --config $PACCONF -U $PACOPTS /tmp/nvpkgs/*.pkg.tar.zst" \
   || die "pacman -U failed. If it was a signature/keyring error, rerun with --skip-sigcheck."
 
-# Check $UPPER specifically, not the merged view: lowerdir is the live
-# system, which already has an nvidia.ko from the version being replaced —
+# Check $UPPER specifically, not the merged view: lowerdir is the target
+# slot, which already has an nvidia.ko from the version being replaced —
 # compgen against $MERGED would find that stale file and wrongly conclude
 # the build succeeded even when nothing was rebuilt this session.
-if ! compgen -G "$UPPER/usr/lib/modules/$KVER/updates/dkms/nvidia.ko*" >/dev/null; then
+if ! built_now; then
   log "DKMS didn't (re)build the module this run — forcing"
   # DKMS tracks only the upstream version string (e.g. "610.43.03"), not the
   # Arch pkgrel — a pkgrel-only rebuild (-4 -> -5) looks like "no change" to
@@ -387,7 +404,7 @@ if ! compgen -G "$UPPER/usr/lib/modules/$KVER/updates/dkms/nvidia.ko*" >/dev/nul
   # --force"). This is a known DKMS limitation, not specific to this script.
   in_chroot "dkms install --force --no-depmod nvidia/$NV_PKGVER -k $KVER" \
     || die "Forced dkms install failed (check output above)"
-  compgen -G "$UPPER/usr/lib/modules/$KVER/updates/dkms/nvidia.ko*" >/dev/null \
+  built_now \
     || die "nvidia module failed to build for $KVER (check output above)"
 fi
 NVIDIA_VER="$(in_chroot "pacman -Q nvidia-utils" | awk '{print $2}')"
